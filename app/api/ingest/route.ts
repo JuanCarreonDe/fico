@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
     console.warn(
       `[ingest] skip: ${result.reason} | source=${source} | app=${app || "voice"} | raw=${text}`,
     );
-    return NextResponse.json({ skipped: true, reason: result.reason });
+    return NextResponse.json({ skipped: true, reason: result.reason, text });
   }
 
   // transaction_date se omite a propósito: el DEFAULT CURRENT_DATE de la
