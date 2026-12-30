@@ -41,7 +41,9 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as IngestBody | null;
   const userId = typeof body?.user_id === "string" ? body.user_id.trim() : "";
   const text = typeof body?.text === "string" ? body.text.trim() : "";
-  const app = typeof body?.app === "string" ? body.app.trim() : "unknown";
+  const app =
+    typeof body?.app === "string" && body.app.trim() ? body.app.trim() : "";
+  const source = app ? "auto" : "voice";
 
   if (!userId || !UUID_RE.test(userId) || !text) {
     return NextResponse.json(
@@ -110,7 +112,9 @@ export async function POST(request: NextRequest) {
   });
 
   if (!result.ok) {
-    console.warn(`[ingest] skip: ${result.reason} | app=${app} | raw=${text}`);
+    console.warn(
+      `[ingest] skip: ${result.reason} | source=${source} | app=${app || "voice"} | raw=${text}`,
+    );
     return NextResponse.json({ skipped: true, reason: result.reason });
   }
 
@@ -127,7 +131,7 @@ export async function POST(request: NextRequest) {
       type: result.type,
       amount: result.amount,
       description: result.description,
-      source: "auto",
+      source,
       raw_text: text,
     })
     .select("id")
@@ -148,7 +152,8 @@ export async function POST(request: NextRequest) {
       type: result.type,
       amount: result.amount,
       description: result.description,
-      app,
+      app: app || "voice",
+      source,
     },
     { status: 201 },
   );

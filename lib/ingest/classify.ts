@@ -39,7 +39,7 @@ const RESPONSE_SCHEMA = {
     is_transaction: {
       type: "boolean",
       description:
-        "false si la notificación NO es un movimiento financiero: promociones, avisos de saldo, códigos de verificación, paquetes, Bienvenida, etc.",
+        "false si el texto NO es un movimiento financiero: promociones, avisos de saldo, códigos de verificación, paquetes, bienvenida, frases sin monto, etc. true si es una notificación bancaria/de comercio o una frase del usuario describiendo un gasto o ingreso (p. ej. 'compré unas galletas de 20 pesos').",
     },
     amount: {
       type: "number",
@@ -53,7 +53,8 @@ const RESPONSE_SCHEMA = {
     },
     account_id: {
       type: "string",
-      description: "ID exacto de una de las CUENTAS proporcionadas.",
+      description:
+        "ID exacto de una de las CUENTAS proporcionadas. Si es nota de voz y no se menciona ninguna cuenta, banco o tarjeta, elige la cuenta de tipo 'cash' si existe.",
     },
     category_id: {
       type: "string",
@@ -76,9 +77,13 @@ const RESPONSE_SCHEMA = {
   ],
 };
 
-const SYSTEM_PROMPT = `Eres un clasificador de notificaciones bancarias para una app de finanzas personales en México.
+const SYSTEM_PROMPT = `Eres un clasificador de movimientos financieros para una app de finanzas personales en México.
 
-Tu única tarea es leer una notificación de un banco o comercio y extraer el movimiento financiero.
+Puedes recibir:
+1. Una notificación automática de un banco o comercio.
+2. Una frase o nota de voz del usuario en primera persona (p. ej. "compré unas galletas de 20 pesos", "me pagaron 500").
+
+Tu única tarea es leer el texto y extraer el movimiento financiero.
 
 CUENTAS DISPONIBLES (elige una y devuelve su id exacto):
 {ACCOUNTS}
@@ -88,10 +93,11 @@ CATEGORÍAS DISPONIBLES (elige una y devuelve su id exacto):
 
 REGLAS:
 - type es "expense" si el dinero SALE de la cuenta e "income" si ENTRA.
-- account_id debe salir de la lista de CUENTAS. Si la notificación menciona un banco, tarjeta o tipo de cuenta, elige la que coincida.
+- account_id debe salir de la lista de CUENTAS. Si el texto menciona un banco, tarjeta, método de pago o nombre de cuenta, elige la que coincida.
+- Si es una nota de voz / entrada directa y NO menciona ninguna cuenta, banco, tarjeta ni método de pago, elige obligatoriamente la cuenta de tipo "cash" (efectivo) si existe; solo si no existe ninguna cuenta "cash", elige la cuenta más razonable de la lista en vez de devolver is_transaction false.
 - category_id debe salir de la lista de CATEGORÍAS y su tipo debe ser igual a type.
 - Si es una transferencia entre cuentas propias del usuario, no hay categoría que calce: devuelve is_transaction false.
-- amount es el monto en número positivo, sin "$" y sin comas de miles.
+- amount es el monto en número positivo, sin "$", sin comas de miles y convirtiendo palabras comunes de moneda ("pesos", "mxn", etc.) a número.
 - description en español, máximo 60 caracteres, sin el monto ni el nombre del banco.
 - Si no hay un monto claro o es una promoción, un saludo o un código de verificación: is_transaction false.`;
 
@@ -176,7 +182,9 @@ export async function classifyTransaction(input: {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return { ok: false, reason: "GEMINI_API_KEY no configurada" };
 
-  const userContent = `Aplicación que generó la notificación: ${input.app}\n\nNotificación:\n${input.text}`;
+  const userContent = input.app
+    ? `Aplicación que generó la notificación: ${input.app}\n\nNotificación:\n${input.text}`
+    : `Origen: nota de voz / entrada directa del usuario (no es notificación bancaria; si no menciona cuenta, usa tipo "cash" si existe)\n\nMensaje:\n${input.text}`;
 
   let raw: string | undefined;
   try {

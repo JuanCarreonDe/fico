@@ -79,6 +79,7 @@ export default function TransactionListItem({
 
   const isTransfer = item.is_transfer;
   const isAuto = item.source === "auto";
+  const isVoice = item.source === "voice";
   const account = userAccounts?.find((a) => a.id === item.account_id);
 
   return (
@@ -122,6 +123,15 @@ export default function TransactionListItem({
                       className="text-xs leading-none"
                     >
                       ✨
+                    </span>
+                  )}
+                  {isVoice && (
+                    <span
+                      title="Transacción por voz"
+                      aria-label="Transacción por voz"
+                      className="text-xs leading-none"
+                    >
+                      🎙️
                     </span>
                   )}
                 </span>

@@ -626,7 +626,7 @@ export type Database = {
     }
     Enums: {
       account_type: "bank" | "cash" | "credit" | "savings"
-      transaction_source: "manual" | "auto"
+      transaction_source: "manual" | "auto" | "voice"
       transaction_type: "income" | "expense" | "transfer"
     }
     CompositeTypes: {
@@ -755,7 +755,7 @@ export const Constants = {
   public: {
     Enums: {
       account_type: ["bank", "cash", "credit", "savings"],
-      transaction_source: ["manual", "auto"],
+      transaction_source: ["manual", "auto", "voice"],
       transaction_type: ["income", "expense", "transfer"],
     },
   },
